@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Anime & Movie Tracker</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#3b82f6;--glass:rgba(255,255,255,0.04)}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;background:linear-gradient(180deg,#071026 0%,#081228 50%,#03111b 100%);color:#e6eef8;min-height:100vh;padding:28px}
+    .wrap{max-width:980px;margin:0 auto}
+    header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+
+    /* form */
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input[type=text],input[type=number],select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .row{display:flex;gap:8px}
+    .btn{display:inline-block;padding:8px 12px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .list{margin-top:12px;display:grid;gap:10px}
+
+    /* anime card */
+    .anime{display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02)}
+    .meta{flex:1}
+    .title{font-weight:600}
+    .sub{font-size:12px;color:var(--muted)}
+    .progress{height:8px;background:var(--glass);border-radius:99px;overflow:hidden;margin-top:8px}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);}
+    .actions{display:flex;gap:8px}
+    .small{padding:6px 8px;font-size:13px;border-radius:8px}
+
+    /* stats */
+    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .stat{padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+    .totals-table{width:100%;border-collapse:collapse;margin-top:10px}
+    .totals-table td{padding:8px;border-top:1px solid rgba(255,255,255,0.02);font-size:14px}
+
+    /* responsive */
+    @media (max-width:920px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+    @media (max-width:520px){header{flex-direction:column;align-items:flex-start} .row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>My Anime & Movie Tracker</h1>
+        <p class="lead">Add Anime or Movies, track progress, and see totals (episodes and movies watched).</p>
+      </div>
+      <div style="margin-left:auto;color:var(--muted);font-size:13px">Local only • Saves in your browser</div>
+    </header>
+
+    <div class="grid">
+      <!-- left: list & add form -->
+      <div>
+        <div class="card">
+          <h3 style="margin:0 0 8px 0">Add / Update Entry</h3>
+          <div style="display:grid;gap:8px">
+            <div>
+              <label>Type</label>
+              <select id="type">
+                <option value="anime">Anime</option>
+                <option value="movie">Movie</option>
+              </select>
+            </div>
+            <div>
+              <label>Name</label>
+              <input id="name" type="text" placeholder="E.g. One Piece or Your Name (movie)" />
+            </div>
+
+            <div id="animeFields">
+              <div class="row">
+                <div style="flex:1">
+                  <label>Seasons (total)</label>
+                  <input id="seasons" type="number" min="1" value="1" />
+                </div>
+                <div style="width:140px">
+                  <label>Episodes (per season)</label>
+                  <input id="episodes" type="number" min="1" value="12" />
+                </div>
+              </div>
+
+              <div class="row">
+                <div style="flex:1">
+                  <label>Current season</label>
+                  <input id="curSeason" type="number" min="1" value="1" />
+                </div>
+                <div style="width:140px">
+                  <label>Current episode</label>
+                  <input id="curEpisode" type="number" min="0" value="0" />
+                </div>
+              </div>
+            </div>
+
+            <div id="movieFields" style="display:none">
+              <label>Watched?</label>
+              <div style="display:flex;align-items:center;gap:8px">
+                <input id="movieWatched" type="checkbox" />
+                <div style="color:var(--muted);font-size:13px">Check if you have watched this movie</div>
+              </div>
+            </div>
+
+            <div>
+              <label>Status</label>
+              <select id="status">
+                <option value="plan">Plan to watch</option>
+                <option value="watching">Watching</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button id="addBtn" class="btn">Add / Save</button>
+              <button id="clearForm" class="btn secondary">Clear</button>
+              <button id="importBtn" class="btn secondary" style="margin-left:auto">Import JSON</button>
+              <button id="exportBtn" class="btn secondary">Export JSON</button>
+            </div>
+
+            <div style="margin-top:8px;color:var(--muted);font-size:13px">Tip: Edit an entry by clicking the pencil icon on a card.</div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+            <input id="search" type="text" placeholder="Search name..." style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit" />
+            <select id="filter" class="small">
+              <option value="all">All</option>
+              <option value="anime">Anime</option>
+              <option value="movie">Movie</option>
+              <option value="plan">Plan</option>
+              <option value="watching">Watching</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div id="list" class="list"></div>
+        </div>
+      </div>
+
+      <!-- right: stats -->
+      <aside>
+        <div class="card">
+          <h3 style="margin:0 0 8px 0">My Stats</h3>
+          <div class="stats">
+            <div class="stat">
+              <div style="font-size:12px;color:var(--muted)">Total Anime</div>
+              <div id="statTotalAnime" style="font-size:20px;font-weight:700;margin-top:6px">0</div>
+            </div>
+            <div class="stat">
+              <div style="font-size:12px;color:var(--muted)">Total Movies</div>
+              <div id="statTotalMovies" style="font-size:20px;font-weight:700;margin-top:6px">0</div>
+            </div>
+            <div class="stat">
+              <div style="font-size:12px;color:var(--muted)">Completed</div>
+              <div id="statCompleted" style="font-size:16px;font-weight:700;margin-top:6px">0</div>
+            </div>
+            <div class="stat">
+              <div style="font-size:12px;color:var(--muted)">Episodes Watched (total)</div>
+              <div id="statEpisodes" style="font-size:16px;font-weight:700;margin-top:6px">0</div>
+            </div>
+          </div>
+
+          <table class="totals-table">
+            <tr><td style="color:var(--muted)">Total entries</td><td id="statTotal">0</td></tr>
+            <tr><td style="color:var(--muted)">Seasons progressed (sum)</td><td id="statSeasons">0</td></tr>
+            <tr><td style="color:var(--muted)">Movies watched</td><td id="statMoviesWatched">0</td></tr>
+          </table>
+
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button id="clearAll" class="btn secondary">Clear All</button>
+            <button id="bookmarklet" class="btn">Get Bookmarklet</button>
+          </div>
+
+          <div style="margin-top:12px;color:var(--muted);font-size:13px">You can export your data to JSON and import it on another device.</div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <h4 style="margin:0 0 6px 0">Quick tips</h4>
+          <ul style="margin:0 0 0 18px;color:var(--muted);font-size:13px">
+            <li>Select <strong>Movie</strong> as type to add movies; check "Watched" when you saw the movie.</li>
+            <li>Episodes total updates automatically when you change progress.</li>
+            <li>Export JSON as backup.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Local-first tracker — can add cloud sync later (Firebase/Supabase) on request.
+    </footer>
+  </div>
+
+  <script>
+    const KEY = 'animeList_v2'
+    const $ = id => document.getElementById(id)
+    const read = () => JSON.parse(localStorage.getItem(KEY) || 'null')
+    const save = data => localStorage.setItem(KEY, JSON.stringify(data))
+
+    // seed if empty
+    function seedIfEmpty(){
+      if(!read()){
+        const sample = [
+          {id: Date.now(), type:'anime', name:'One Piece', seasons:1, episodes:1000, curSeason:1, curEpisode:950, status:'watching'},
+          {id: Date.now()+1, type:'anime', name:'FMA: Brotherhood', seasons:1, episodes:64, curSeason:1, curEpisode:64, status:'completed'},
+          {id: Date.now()+2, type:'movie', name:'Your Name', seasons:1, episodes:1, curSeason:1, curEpisode:1, status:'completed'}
+        ]
+        save(sample)
+      }
+    }
+
+    seedIfEmpty()
+    let list = read() || []
+    let editId = null
+
+    const listEl = $('list')
+    const statTotal = $('statTotal')
+    const statEpisodes = $('statEpisodes')
+    const statSeasons = $('statSeasons')
+    const statCompleted = $('statCompleted')
+    const statTotalAnime = $('statTotalAnime')
+    const statTotalMovies = $('statTotalMovies')
+    const statMoviesWatched = $('statMoviesWatched')
+
+    function render(){
+      list = read() || []
+      const q = $('search').value.toLowerCase()
+      const f = $('filter').value
+      listEl.innerHTML = ''
+
+      let filtered = list.filter(a=>{
+        const matchFilter = f==='all' || a.type===f || a.status===f
+        return matchFilter && a.name.toLowerCase().includes(q)
+      })
+
+      if(filtered.length===0){ listEl.innerHTML = '<div style="color:var(--muted);padding:10px">No entries found.</div>' }
+
+      filtered.forEach(a=>{
+        const card = document.createElement('div')
+        card.className='anime'
+
+        // episodes total for this entry
+        const totalEps = a.seasons * a.episodes
+        const watchedEps = Math.max(0, Math.min(totalEps, ((a.curSeason-1)*a.episodes + (a.curEpisode||0))))
+        const percent = totalEps>0 ? Math.min(100, Math.round(watchedEps / totalEps * 100)) : (a.curEpisode?100:0)
+
+        const badge = a.type==='movie' ? '🎬' : (a.name[0]||'?')
+
+        card.innerHTML = `
+          <div style="width:54px;height:54px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));display:flex;align-items:center;justify-content:center;font-weight:700">${badge}</div>
+          <div class="meta">
+            <div class="title">${escapeHtml(a.name)} <span class="sub">• ${a.type} • ${a.status}</span></div>
+            <div class="sub">${a.type==='movie' ? (a.curEpisode? 'Watched' : 'Not watched') : `Season ${a.curSeason} / ${a.seasons} • Episode ${a.curEpisode} / ${a.episodes}`}</div>
+            <div class="progress"><i style="width:${percent}%"></i></div>
+            <div style="margin-top:6px;font-size:13px;color:var(--muted)">Watched episodes for this entry: ${watchedEps}</div>
+          </div>
+          <div class="actions">
+            ${a.type==='anime' ? `<button class="small" data-id="${a.id}" data-action="inc">+ep</button><button class="small" data-id="${a.id}" data-action="dec">-ep</button>` : `<button class="small" data-id="${a.id}" data-action="toggleMovie">Toggle Watched</button>`}
+            <button class="small" data-id="${a.id}" data-action="edit">✎</button>
+            <button class="small" data-id="${a.id}" data-action="del">🗑</button>
+          </div>
+        `
+
+        listEl.appendChild(card)
+      })
+
+      // compute stats
+      const totalEntries = list.length
+      const totalAnime = list.filter(x=>x.type==='anime').length
+      const totalMovies = list.filter(x=>x.type==='movie').length
+      const completed = list.filter(x=> x.status==='completed' || (x.type==='movie' && (x.curEpisode||0)>0)).length
+
+      // episodes watched: for anime sum ((curSeason-1)*episodes + curEpisode), for movies sum curEpisode (0 or 1)
+      const episodesWatched = list.reduce((s,a)=> s + (a.type==='anime' ? Math.max(0, ((a.curSeason-1)*a.episodes + (a.curEpisode||0))) : (a.curEpisode?1:0)), 0)
+      const seasonsProgressed = list.reduce((s,a)=> s + (a.type==='anime' ? Math.max(0, a.curSeason-1) : 0), 0)
+      const moviesWatched = list.filter(x=> x.type==='movie' && (x.curEpisode||0)>0).length
+
+      statTotal.textContent = totalEntries
+      statTotalAnime.textContent = totalAnime
+      statTotalMovies.textContent = totalMovies
+      statCompleted.textContent = completed
+      statEpisodes.textContent = episodesWatched
+      statSeasons.textContent = seasonsProgressed
+      statMoviesWatched.textContent = moviesWatched
+    }
+
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]))}
+
+    // form interactions
+    $('type').addEventListener('change', ()=>{
+      const t = $('type').value
+      if(t==='movie'){
+        $('animeFields').style.display='none'
+        $('movieFields').style.display='block'
+      } else {
+        $('animeFields').style.display='block'
+        $('movieFields').style.display='none'
+      }
+    })
+
+    $('movieWatched').addEventListener('change', ()=>{
+      // if checked, set curEpisode to 1 (watched), else 0
+      if($('movieWatched').checked){ $('curEpisode').value = 1 } else { $('curEpisode').value = 0 }
+    })
+
+    $('addBtn').addEventListener('click', ()=>{
+      const type = $('type').value
+      const name = $('name').value.trim(); if(!name){alert('Please enter a name');return}
+
+      if(type==='anime'){
+        const seasons = Math.max(1, parseInt($('seasons').value)||1)
+        const episodes = Math.max(1, parseInt($('episodes').value)||1)
+        const curSeason = Math.max(1, Math.min(seasons, parseInt($('curSeason').value)||1))
+        const curEpisode = Math.max(0, Math.min(episodes, parseInt($('curEpisode').value)||0))
+        const status = $('status').value
+
+        if(editId){
+          list = list.map(a=> a.id===editId ? {...a, type, name, seasons, episodes, curSeason, curEpisode, status} : a)
+          editId = null
+        } else {
+          list.push({id:Date.now(), type, name, seasons, episodes, curSeason, curEpisode, status})
+        }
+      } else {
+        // movie
+        const watched = $('movieWatched').checked
+        const status = $('status').value
+        const curEpisode = watched ? 1 : 0
+        if(editId){
+          list = list.map(a=> a.id===editId ? {...a, type, name, seasons:1, episodes:1, curSeason:1, curEpisode, status} : a)
+          editId = null
+        } else {
+          list.push({id:Date.now(), type, name, seasons:1, episodes:1, curSeason:1, curEpisode, status})
+        }
+      }
+      save(list)
+      clearForm()
+      render()
+    })
+
+    $('clearForm').addEventListener('click', clearForm)
+    function clearForm(){ $('name').value=''; $('seasons').value=1; $('episodes').value=12; $('curSeason').value=1; $('curEpisode').value=0; $('status').value='plan'; $('type').value='anime'; $('movieFields').style.display='none'; $('animeFields').style.display='block'; $('movieWatched').checked=false; editId=null }
+
+    // list actions
+    listEl.addEventListener('click', e=>{
+      const btn = e.target.closest('button')
+      if(!btn) return
+      const id = Number(btn.dataset.id)
+      const action = btn.dataset.action
+      const item = list.find(x=>x.id===id)
+      if(!item) return
+
+      if(action==='del'){
+        if(confirm('Delete this entry?')){ list = list.filter(x=>x.id!==id); save(list); render() }
+      } else if(action==='edit'){
+        editId = id; $('name').value=item.name; $('status').value=item.status; $('type').value=item.type
+        if(item.type==='anime'){ $('animeFields').style.display='block'; $('movieFields').style.display='none'; $('seasons').value=item.seasons; $('episodes').value=item.episodes; $('curSeason').value=item.curSeason; $('curEpisode').value=item.curEpisode }
+        else { $('animeFields').style.display='none'; $('movieFields').style.display='block'; $('movieWatched').checked = (item.curEpisode||0)>0 }
+        window.scrollTo({top:0,behavior:'smooth'})
+      } else if(action==='inc' || action==='dec'){
+        // increment/decrement episode for anime with carry-over
+        if(item.type!=='anime') return
+        let eps = item.curEpisode || 0
+        eps += action==='inc' ? 1 : -1
+        if(eps > item.episodes){ eps = 0; item.curSeason = Math.min(item.seasons, item.curSeason+1) }
+        if(eps < 0){ if(item.curSeason>1){ item.curSeason -=1; eps = item.episodes } else eps = 0 }
+        item.curEpisode = eps
+        if(item.curSeason===item.seasons && item.curEpisode>=item.episodes){ item.status='completed' }
+        else if(item.status==='completed'){ item.status='watching' }
+        save(list); render()
+      } else if(action==='toggleMovie'){
+        // toggle movie watched state
+        if(item.type!=='movie') return
+        item.curEpisode = (item.curEpisode||0) ? 0 : 1
+        if(item.curEpisode) item.status='completed'
+        else if(item.status==='completed') item.status='plan'
+        save(list); render()
+      }
+    })
+
+    // search / filter
+    $('search').addEventListener('input', render)
+    $('filter').addEventListener('change', render)
+
+    // clear all
+    $('clearAll').addEventListener('click', ()=>{
+      if(confirm('Clear entire list? This cannot be undone.')){ localStorage.removeItem(KEY); list=[]; render() }
+    })
+
+    // export / import
+    $('exportBtn').addEventListener('click', ()=>{
+      const data = JSON.stringify(read()||[], null, 2)
+      const blob = new Blob([data], {type:'application/json'})
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a'); a.href=url; a.download='anime-tracker-backup.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)
+    })
+
+    $('importBtn').addEventListener('click', ()=>{
+      const inp = document.createElement('input'); inp.type='file'; inp.accept='application/json'; inp.onchange = e => {
+        const f = e.target.files[0]; if(!f) return
+        const r = new FileReader(); r.onload = ()=>{
+          try{ const data = JSON.parse(r.result); if(Array.isArray(data)){ save(data); render(); alert('Imported successfully') } else alert('Invalid JSON format') }catch(err){alert('Invalid JSON file')}
+        }; r.readAsText(f)
+      }; inp.click()
+    })
+
+    // bookmarklet
+    $('bookmarklet').addEventListener('click', ()=>{
+      const code = `javascript:(function(){var type=prompt('Type (anime/movie)','anime')||'anime';var name=prompt('Name?');if(!name) return; if(type==='movie'){var watched=confirm('Mark as watched?');var list=JSON.parse(localStorage.getItem('${KEY}')||'[]');list.push({id:Date.now(),type:'movie',name:name,seasons:1,episodes:1,curSeason:1,curEpisode:watched?1:0,status:watched?'completed':'plan'});localStorage.setItem('${KEY}',JSON.stringify(list));alert('Added movie '+name);} else {var seasons=prompt('Total seasons',1)||1;var episodes=prompt('Episodes per season',12)||12;var curSeason=prompt('Current season',1)||1;var curEpisode=prompt('Current episode',0)||0;var status='plan';var list=JSON.parse(localStorage.getItem('${KEY}')||'[]');list.push({id:Date.now(),type:'anime',name:name,seasons:Number(seasons),episodes:Number(episodes),curSeason:Number(curSeason),curEpisode:Number(curEpisode),status:status});localStorage.setItem('${KEY}',JSON.stringify(list));alert('Added anime '+name);} })()`
+      prompt('Drag the text below to your bookmarks bar or copy it as a new bookmark. When browsing, click it to add quickly:', code)
+    })
+
+    render()
+  </script>
+<footer>
+  Built by <u>Anirban Chowdhury</u> 😎😘
+</footer>
+</body>
+</html>
